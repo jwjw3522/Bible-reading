@@ -46,15 +46,19 @@ textarea{min-height:70px}
 .pbox summary{font-weight:600}
 .lnk{background:none;border:0;padding:0;color:var(--ac);font:inherit;font-size:14px;text-decoration:underline}
 .go{margin-top:10px;padding:8px 18px;border:0;border-radius:8px;background:var(--ac);color:var(--bg);font:inherit}
+.tl{font-size:13px;color:var(--mu);margin:12px 0 0}
+.tabs{position:relative;display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;padding:6px 12px;border:1px solid var(--ln);border-radius:16px;background:var(--card);color:var(--tx);font:inherit;font-size:14px;white-space:nowrap}
+.tab.fin{background:var(--ok)}.tab.on{background:var(--ac);border-color:var(--ac);color:var(--bg)}
 </style></head><body><main>
 <div class="top"><h1>성경 통독</h1><div class="tr"><button class="man" id="man">메뉴얼</button><button class="man" id="fbtn" hidden>문의사항</button></div></div><div class="sub"></div>
-<div class="card" id="manual" hidden><div class="t">사용 메뉴얼</div><ol><li>오늘 읽을 날짜에는 ‘오늘’표시가 있습니다</li><li>읽은 후 카드 오른쪽의 네모 버튼을 눌러 체크표시를 합니다</li><li>📖 보물상자를 눌러 유익한 점을 작성합니다 내용은 자동 저장이 됩니다</li></ol></div>
+<div class="card" id="manual" hidden><div class="t">사용 메뉴얼</div><ol><li>맨 위 ‘오늘 읽을 말씀’ 카드에서 오늘 분량을 바로 확인합니다</li><li>그 아래 책 이름을 누르면 그 책의 모든 장이 나옵니다</li><li>읽은 후 카드 오른쪽의 네모 버튼을 눌러 체크표시를 합니다</li><li>📖 보물상자를 눌러 유익한 점을 작성합니다 내용은 자동 저장이 됩니다</li></ol></div>
 <div class="card" id="fb" hidden><div class="t">문의사항</div><div class="d" style="margin-top:4px">아쉬운 점이나 개선할 점을 자유롭게 적어 주세요. 관리자만 볼 수 있고, 이름과 함께 전달돼요.</div><textarea id="fbt" maxlength="1000" placeholder="내용을 적어 주세요"></textarea><button class="go" id="fbs">보내기</button> <span class="d" id="fbm"></span></div>
 <div id="gate"><div class="card"><div class="t">이름과 입장 코드를 적어 주세요</div>
 <input id="in" placeholder="이름" maxlength="20" autocomplete="off"><input id="ic" placeholder="입장 코드" autocomplete="off">
 <button class="go" id="go">입장</button><div id="gmsg"></div></div></div>
 <div id="adminv" hidden></div>
-<div id="app" hidden><div class="bar"><i id="fill"></i></div><div id="prog"></div><div id="st"></div><div id="list"></div><div style="margin-top:24px;text-align:center"><button class="lnk" id="out">이름 바꾸기</button><span class="d"> · </span><button class="lnk" id="adm">관리자 전환</button></div></div>
+<div id="app" hidden><div class="bar"><i id="fill"></i></div><div id="prog"></div><div id="st"></div><div id="tbox"></div><div class="tl">구약</div><div class="tabs" id="tabO"></div><div class="tl">신약</div><div class="tabs" id="tabN"></div><div id="list"></div><div style="margin-top:24px;text-align:center"><button class="lnk" id="out">이름 바꾸기</button><span class="d"> · </span><button class="lnk" id="adm">관리자 전환</button></div></div>
 </main>
 <div id="toast" role="status"></div>
 <div id="wl" hidden><div class="dbox" id="wlb"></div></div>
@@ -152,34 +156,42 @@ function welcome(){
   $("#wl").hidden=false}
 let scrolled=false;const popen=new Set();
 function pastBox(k,notes){const d=h("details",{class:"pbox",ontoggle:()=>{d.open?popen.add(k):popen.delete(k)}},h("summary",{},"함께 찾은 보물"),...notes.map(([a,b])=>noteEl(a,b,k)));if(popen.has(k))d.open=true;return d}
+const BKS=[];G.forEach(([g],i)=>{if(g)BKS.push({b:g,s:i,n:0});BKS[BKS.length-1].n++});
+const NT=BKS.findIndex(x=>x.b==="마태복음");let curBook=0,tabsBuilt=false;
+function cardEl(i){
+  const t=G[i][1],n=i+1,k=String(n);
+  const wl=M.filter(m=>m.name!==name&&m.checks&&m.checks[k]).map(m=>[m.name,Number(m.checks[k])||0]);if(S.c[k])wl.push([name,Number(S.c[k])||0]);
+  const who=wl.sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+  const notes=[];if(nTxt(S.n[k]))notes.push([name,nTxt(S.n[k]),nTime(S.n[k])]);
+  M.forEach(m=>{if(m.name!==name&&m.notes&&nTxt(m.notes[k]))notes.push([m.name,nTxt(m.notes[k]),nTime(m.notes[k])])});
+  notes.sort((a,b)=>b[2]-a[2]);
+  const det=h("details",{ontoggle:()=>{det.open?open.add(k):open.delete(k)}},h("summary",{},"📖 보물상자"));
+  if(open.has(k))det.open=true;
+  const ta=h("textarea",{placeholder:"얻은 유익을 적어 보세요",oninput:()=>{drafts[k]=ta.value;const v=ta.value.trim();if(v)S.n[k]={x:ta.value,t:Date.now()};else delete S.n[k];queue()},onblur:()=>setTimeout(()=>{if(pending)render()},300)});
+  ta.value=drafts[k]!==undefined?drafts[k]:nTxt(S.n[k]);
+  det.append(ta);
+  const card=h("div",{class:"card"+(S.c[k]?" done":"")+(today===n?" today":"")});
+  if(today===n)card.append(h("span",{class:"star","aria-hidden":"true"},"⭐"));
+  const btn=h("button",{class:"chk","aria-label":"읽음 표시",onclick:()=>{if(S.c[k])delete S.c[k];else{S.c[k]=Date.now();toast(pick())}queue();render()}},S.c[k]?"✓":"");
+  card.append(h("div",{class:"row"},h("div",{},h("div",{class:"d"},dstr(n)+" · "+n+"일차"+(today===n?" · 오늘":"")),h("div",{class:"t"},t)),btn),
+    ...(who.length?[h("div",{class:"who"},"✓ "+who.join(", "))]:[]),
+    det,...(today>0&&n<today&&notes.length?[pastBox(k,notes)]:notes.map(([a,b])=>noteEl(a,b,k))));
+  return card}
+function buildTabs(){
+  curBook=today>0?BKS.findIndex(b=>today-1>=b.s&&today-1<b.s+b.n):0;
+  BKS.forEach((bk,j)=>{bk.el=h("button",{class:"tab",onclick:()=>{curBook=j;render()}},bk.b);$(j<NT?"#tabO":"#tabN").append(bk.el)});
+  const a=BKS[curBook].el,p=a.parentNode;p.scrollLeft=a.offsetLeft-p.clientWidth/2+a.offsetWidth/2}
 function render(){
   if(document.activeElement&&document.activeElement.tagName==="TEXTAREA"){pending=true;return}
   pending=false;
   const n0=cnt(S.c);
   $("#fill").style.width=(n0/G.length*100)+"%";$("#prog").textContent=name+" · 내 진행 "+n0+" / "+G.length+"일";
-  const list=$("#list");list.replaceChildren();
-  G.forEach(([g,t],i)=>{
-    const n=i+1,k=String(n);
-    if(g)list.append(h("h2",{},g));
-    const wl=M.filter(m=>m.name!==name&&m.checks&&m.checks[k]).map(m=>[m.name,Number(m.checks[k])||0]);if(S.c[k])wl.push([name,Number(S.c[k])||0]);
-    const who=wl.sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
-    const notes=[];if(nTxt(S.n[k]))notes.push([name,nTxt(S.n[k]),nTime(S.n[k])]);
-    M.forEach(m=>{if(m.name!==name&&m.notes&&nTxt(m.notes[k]))notes.push([m.name,nTxt(m.notes[k]),nTime(m.notes[k])])});
-    notes.sort((a,b)=>b[2]-a[2]);
-    const det=h("details",{ontoggle:()=>{det.open?open.add(k):open.delete(k)}},h("summary",{},"📖 보물상자"));
-    if(open.has(k))det.open=true;
-    const ta=h("textarea",{placeholder:"얻은 유익을 적어 보세요",oninput:()=>{drafts[k]=ta.value;const v=ta.value.trim();if(v)S.n[k]={x:ta.value,t:Date.now()};else delete S.n[k];queue()},onblur:()=>setTimeout(()=>{if(pending)render()},300)});
-    ta.value=drafts[k]!==undefined?drafts[k]:nTxt(S.n[k]);
-    det.append(ta);
-    const card=h("div",{class:"card"+(S.c[k]?" done":"")+(today===n?" today":"")});
-    if(today===n)card.append(h("span",{class:"star","aria-hidden":"true"},"⭐"));
-    const btn=h("button",{class:"chk","aria-label":"읽음 표시",onclick:()=>{if(S.c[k])delete S.c[k];else{S.c[k]=Date.now();toast(pick())}queue();render()}},S.c[k]?"✓":"");
-    card.append(h("div",{class:"row"},h("div",{},h("div",{class:"d"},dstr(n)+" · "+n+"일차"+(today===n?" · 오늘":"")),h("div",{class:"t"},t)),btn),
-      ...(who.length?[h("div",{class:"who"},"✓ "+who.join(", "))]:[]),
-      det,...(today>0&&n<today&&notes.length?[pastBox(k,notes)]:notes.map(([a,b])=>noteEl(a,b,k))));
-    list.append(card);
-  });
-  if(!scrolled){const el=list.querySelector(".today");if(el){scrolled=true;setTimeout(()=>el.scrollIntoView({block:"center"}),50)}}
+  if(!tabsBuilt){tabsBuilt=true;buildTabs()}
+  BKS.forEach((bk,j)=>{let d=0;for(let i=bk.s;i<bk.s+bk.n;i++)if(S.c[i+1])d++;bk.d=d;bk.el.classList.toggle("on",j===curBook);bk.el.classList.toggle("fin",d===bk.n)});
+  $("#tbox").replaceChildren(h("h2",{},"오늘 읽을 말씀"),today>0?cardEl(today-1):h("div",{class:"card"},h("div",{class:"t"},dayN<1?"통독은 "+dstr(1)+"에 시작해요":"모든 통독을 마쳤어요 🎉")));
+  const bk=BKS[curBook],list=$("#list");
+  list.replaceChildren(h("h2",{},bk.b+" · "+bk.d+" / "+bk.n+"장 읽음"));
+  for(let i=bk.s;i<bk.s+bk.n;i++)list.append(cardEl(i));
 }
 let ADM="";
 const fmt=x=>{try{return new Date(x).toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"numeric",minute:"2-digit"})}catch(e){return ""}};
