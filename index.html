@@ -22,9 +22,9 @@ h2{font-size:15px;color:var(--ac);margin:22px 0 8px;border-bottom:1px solid var(
 details{margin-top:8px}summary{font-size:15px;color:var(--ac);cursor:pointer}
 textarea,input{width:100%;box-sizing:border-box;margin-top:8px;padding:8px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
 textarea{min-height:70px}
-.tr{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.tr{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.man{flex:none;padding:6px 12px;border:1px solid var(--ac);border-radius:8px;background:transparent;color:var(--ac);font:inherit;font-size:14px}
+.man{flex:none;padding:6px 10px;border:1px solid var(--ac);border-radius:8px;background:transparent;color:var(--ac);font:inherit;font-size:13px}
 #manual ul{margin:6px 0 0;padding-left:20px}#manual li{margin:6px 0;font-size:15px}#manual .t+.t{margin-top:0}#manual ul+.t{margin-top:16px;font-size:16px}
 .card{position:relative}
 .star{position:absolute;left:12px;top:-13px;font-size:20px;line-height:1;background:var(--bg);border-radius:50%;padding:1px}
@@ -50,8 +50,10 @@ textarea{min-height:70px}
 .tab.on{padding-top:12px;background:var(--card);font-weight:700;border-bottom-color:var(--card);position:relative;z-index:1}
 .tab.fin::after{content:"✓";margin-left:4px;font-size:11px;color:var(--tc)}
 @media (prefers-color-scheme:dark){.tab{--bgc:hsl(var(--h) 22% 22%);--tc:hsl(var(--h) 50% 60%)}}
+#fbtn[hidden]~#adm{display:none}
+.cn{margin-left:5px;padding:0 6px;border-radius:9px;background:var(--tc);color:#fff;font-size:11px}
 </style></head><body><main>
-<div class="top"><h1>성경 통독</h1><div class="tr"><button class="man" id="man">메뉴얼</button><button class="man" id="fbtn" hidden>문의사항</button></div></div><div class="sub"></div>
+<div class="top"><h1>성경 통독</h1><div class="tr"><button class="man" id="man">메뉴얼</button><button class="man" id="fbtn" hidden>문의사항</button><button class="man" id="adm">관리자 전환</button></div></div><div class="sub"></div>
 <div class="card" id="manual" hidden>
 <div class="t">사용 메뉴얼</div>
 <div class="t">오늘 읽기</div><ul>
@@ -80,7 +82,7 @@ textarea{min-height:70px}
 <input id="in" placeholder="이름" maxlength="20" autocomplete="off"><input id="ic" placeholder="입장 코드" autocomplete="off">
 <button class="go" id="go">입장</button><div id="gmsg"></div></div></div>
 <div id="adminv" hidden></div>
-<div id="app" hidden><div class="bar"><i id="fill"></i></div><div id="prog"></div><div id="st"></div><div id="tbox"></div><div class="tl">히브리어 성경</div><div class="tabs" id="tabO"></div><div class="tl">그리스어 성경</div><div class="tabs" id="tabN"></div><div id="list"></div><div style="margin-top:24px;text-align:center"><button class="lnk" id="out">이름 바꾸기</button><span class="d"> · </span><button class="lnk" id="adm">관리자 전환</button></div></div>
+<div id="app" hidden><div class="bar"><i id="fill"></i></div><div id="prog"></div><div id="st"></div><div id="tbox"></div><div class="tl">히브리어 성경</div><div class="tabs" id="tabO"></div><div class="tl">그리스어 성경</div><div class="tabs" id="tabN"></div><div id="list"></div><div style="margin-top:24px;text-align:center"><button class="lnk" id="out">이름 바꾸기</button></div></div>
 </main>
 <div id="wl" hidden><div class="dbox" id="wlb"></div></div>
 <div id="pk" hidden><div class="dbox"><div class="d" id="pkt"></div><div id="pke" style="display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin-top:10px"></div></div></div>
@@ -213,7 +215,7 @@ function render(){
 }
 let ADM="";
 const fmt=x=>{try{return new Date(x).toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"numeric",minute:"2-digit"})}catch(e){return ""}};
-const aopen=new Set(today>0&&today<=G.length?[String(today)]:[]);let peopleOpen=false;
+const aopen=new Set(today>0&&today<=G.length?[String(today)]:[]);let peopleOpen=false,admBook=-1;
 function ask(msg,sub,fn){$("#dyes").hidden=false;$("#dno").textContent="취소";$("#ds").style.whiteSpace="";$("#dm").textContent=msg;$("#ds").textContent=sub;$("#dlg").hidden=false;$("#dyes").onclick=()=>{$("#dlg").hidden=true;fn()};$("#dno").onclick=()=>{$("#dlg").hidden=true}}
 function closeAdmin(){ADM="";$("#adminv").hidden=true;$("#app").hidden=false;$("#fbtn").hidden=false;render()}
 async function admin(extra){
@@ -230,14 +232,24 @@ function showAdmin(r){
     ...names.map(n=>{const m=r.members.find(x=>x.name===n)||{checks:{},notes:{}},x=vis[n];
       return h("div",{class:"card",style:"margin-top:8px"},h("div",{class:"t"},n),h("div",{class:"d"},"체크 "+cnt(m.checks)+"/"+G.length+" · 글 "+Object.keys(m.notes).length+"개"+(x?" · 입장 "+x.count+"회 · 최근 "+fmt(x.last):"")))}));
   if(peopleOpen)pd.open=true;v.append(pd);
-  v.append(h("h2",{},"보물상자 글 (날짜별)"));
-  G.forEach(([g,t],i)=>{const k=String(i+1);
-    const ns=r.members.filter(m=>m.notes&&nTxt(m.notes[k])).sort((a,b)=>nTime(b.notes[k])-nTime(a.notes[k]));
-    const d=h("details",{class:"pbox",style:"margin-bottom:8px"+(today===+k?";border:2px solid #e0a82e":""),ontoggle:()=>{d.open?aopen.add(k):aopen.delete(k)}},
-      h("summary",{},dstr(+k)+" · "+k+"일차"+(today===+k?" · 오늘":"")+" · "+t+" ("+ns.length+")"),
-      ...(ns.length?ns.map(m=>h("div",{style:"margin-top:8px"},h("p",{class:"note"},h("b",{},m.name+": "),nTxt(m.notes[k])),h("button",{class:"lnk",onclick:()=>ask("정말 삭제하겠습니까?",m.name+" 님의 "+k+"일차 글",()=>admin({action:"delnote",name:m.name,day:k}))},"삭제"))):[h("p",{class:"d"},"작성된 글이 없어요.")]));
-    if(aopen.has(k))d.open=true;
-    v.append(d)});
+  v.append(h("h2",{},"보물상자 글 (책별)"));
+  if(admBook<0)admBook=today>0?BKS.findIndex(b=>today-1>=b.s&&today-1<b.s+b.n):0;
+  const nOf=k=>r.members.filter(m=>m.notes&&nTxt(m.notes[k]));
+  const strips=[h("div",{class:"tl"},"히브리어 성경"),h("div",{class:"tabs"}),h("div",{class:"tl"},"그리스어 성경"),h("div",{class:"tabs"})];
+  const lst=h("div",{});
+  const draw=()=>{lst.replaceChildren();const bk=BKS[admBook];
+    for(let i=bk.s;i<bk.s+bk.n;i++){const k=String(i+1),t=G[i][1];
+      const ns=nOf(k).sort((a,b)=>nTime(b.notes[k])-nTime(a.notes[k]));
+      const d=h("details",{class:"pbox",style:"margin-bottom:8px"+(today===+k?";border:2px solid #e0a82e":""),ontoggle:()=>{d.open?aopen.add(k):aopen.delete(k)}},
+        h("summary",{},dstr(+k)+" · "+k+"일차"+(today===+k?" · 오늘":"")+" · "+t+" ("+ns.length+")"),
+        ...(ns.length?ns.map(m=>h("div",{style:"margin-top:8px"},h("p",{class:"note"},h("b",{},m.name+": "),nTxt(m.notes[k])),h("button",{class:"lnk",onclick:()=>ask("정말 삭제하겠습니까?",m.name+" 님의 "+k+"일차 글",()=>admin({action:"delnote",name:m.name,day:k}))},"삭제"))):[h("p",{class:"d"},"작성된 글이 없어요.")]));
+      if(aopen.has(k))d.open=true;
+      lst.append(d)}};
+  const tabEls=BKS.map((bk,j)=>{let c=0;for(let i=bk.s;i<bk.s+bk.n;i++)c+=nOf(String(i+1)).length;
+    const el=h("button",{class:"tab"+(j===admBook?" on":""),onclick:()=>{admBook=j;tabEls.forEach((e,x)=>e.classList.toggle("on",x===j));draw()}},bk.b,...(c?[h("span",{class:"cn"},String(c))]:[]));
+    el.style.setProperty("--h",45);strips[j<NT?1:3].append(el);return el});
+  v.append(...strips,lst);draw();
+  {const a=tabEls[admBook],p=a.parentNode;p.scrollLeft=a.offsetLeft-p.clientWidth/2+a.offsetWidth/2}
   v.append(h("h2",{},"문의사항"));
   const fb=r.feedback||[];
   if(r.loading)v.append(h("p",{class:"d"},"불러오는 중…"));else if(!fb.length)v.append(h("p",{class:"d"},"아직 문의사항이 없어요."));
