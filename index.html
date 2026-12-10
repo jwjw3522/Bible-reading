@@ -45,9 +45,11 @@ textarea{min-height:70px}
 .lnk{background:none;border:0;padding:0;color:var(--ac);font:inherit;font-size:14px;text-decoration:underline}
 .go{margin-top:10px;padding:8px 18px;border:0;border-radius:8px;background:var(--ac);color:var(--bg);font:inherit}
 .tl{font-size:13px;color:var(--mu);margin:12px 0 0}
-.tabs{position:relative;display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
-.tab{flex:none;padding:6px 12px;border:1px solid var(--ln);border-radius:16px;background:var(--card);color:var(--tx);font:inherit;font-size:14px;white-space:nowrap}
-.tab.fin{background:var(--ok)}.tab.on{background:var(--ac);border-color:var(--ac);color:var(--bg)}
+.tabs{position:relative;display:flex;align-items:flex-end;gap:3px;overflow-x:auto;padding:8px 2px 2px;background:linear-gradient(var(--ln),var(--ln)) bottom/100% 2px no-repeat;-webkit-overflow-scrolling:touch;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+.tab{--bgc:hsl(var(--h) 55% 90%);--tc:hsl(var(--h) 55% 48%);flex:none;margin-bottom:-2px;padding:7px 12px 6px;border:1px solid var(--ln);border-top:4px solid var(--tc);border-bottom:2px solid var(--ln);border-radius:9px 9px 0 0;background:var(--bgc);color:var(--tx);font:inherit;font-size:13.5px;white-space:nowrap}
+.tab.on{padding-top:12px;background:var(--card);font-weight:700;border-bottom-color:var(--card);position:relative;z-index:1}
+.tab.fin::after{content:"✓";margin-left:4px;font-size:11px;color:var(--tc)}
+@media (prefers-color-scheme:dark){.tab{--bgc:hsl(var(--h) 22% 22%);--tc:hsl(var(--h) 50% 60%)}}
 </style></head><body><main>
 <div class="top"><h1>성경 통독</h1><div class="tr"><button class="man" id="man">메뉴얼</button><button class="man" id="fbtn" hidden>문의사항</button></div></div><div class="sub"></div>
 <div class="card" id="manual" hidden>
@@ -58,7 +60,7 @@ textarea{min-height:70px}
 <li>화면 위쪽의 진행 막대와 ‘내 진행’에서 전체 중 몇 장을 읽었는지 볼 수 있습니다.</li></ul>
 <div class="t">원하는 책 보기</div><ul>
 <li>진행 막대 아래에 ‘히브리어 성경’과 ‘그리스어 성경’ 두 줄로 책 이름이 나열되어 있습니다. 옆으로 밀어 책을 찾아 누르면 그 책의 모든 장이 나옵니다.</li>
-<li>지금 보고 있는 책은 진한 색으로 표시되고, 끝까지 다 읽은 책은 연한 초록색으로 바뀝니다. 목록 맨 위에는 그 책의 진행(예: 12 / 50장 읽음)이 나옵니다.</li></ul>
+<li>지금 보고 있는 책은 위로 올라온 탭으로 표시되고, 끝까지 다 읽은 책에는 ✓가 붙습니다. 탭 윗부분의 색은 책의 종류를 나타냅니다(주황: 모세오경·복음서, 파랑: 역사서·사도행전, 보라: 시가서·바울 서신, 초록: 대선지서·일반 서신, 금색: 소선지서·요한 계시록). 목록 맨 위에는 그 책의 진행(예: 12 / 50장 읽음)이 나옵니다.</li></ul>
 <div class="t">보물상자 쓰기</div><ul>
 <li>카드의 ‘📖 보물상자’를 누르면 글 쓰는 칸이 열립니다. 읽고 얻은 유익을 적어 보세요.</li>
 <li>글은 쓰는 동안 자동으로 저장됩니다. 저장 버튼은 없고, 위쪽에 ‘저장 중…’ 다음 ‘저장됨’이 나오면 끝난 것입니다.</li>
@@ -195,7 +197,8 @@ function cardEl(i){
   return card}
 function buildTabs(){
   curBook=today>0?BKS.findIndex(b=>today-1>=b.s&&today-1<b.s+b.n):0;
-  BKS.forEach((bk,j)=>{bk.el=h("button",{class:"tab",onclick:()=>{curBook=j;render()}},bk.b);$(j<NT?"#tabO":"#tabN").append(bk.el)});
+  const GEN=[[4,20],[16,210],[21,285],[26,150],[38,45],[42,20],[43,210],[56,285],[64,150],[65,45]];
+  BKS.forEach((bk,j)=>{bk.el=h("button",{class:"tab",onclick:()=>{curBook=j;render()}},bk.b);bk.el.style.setProperty("--h",GEN.find(g=>j<=g[0])[1]);$(j<NT?"#tabO":"#tabN").append(bk.el)});
   const a=BKS[curBook].el,p=a.parentNode;p.scrollLeft=a.offsetLeft-p.clientWidth/2+a.offsetWidth/2}
 function render(){
   if(document.activeElement&&document.activeElement.tagName==="TEXTAREA"){pending=true;return}
